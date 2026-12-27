@@ -126,7 +126,7 @@
         </div>
 
         <!-- THỐNG KÊ NHANH -->
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 text-center">
                 <p class="text-slate-500 text-[11px] font-semibold uppercase tracking-wider">Tổng CBCS</p>
                 <h3 class="text-2xl font-bold text-blue-600 mt-1" x-text="cskvList.length">0</h3>
@@ -149,13 +149,93 @@
             </div>
         </div>
 
+        <!-- THỐNG KÊ MỞ RỘNG: ĐỊA BÀN, PHỤ TRÁCH 1-2-3 TDP/BUÔN, SINH NHẬT THÁNG & TỔ CÔNG TÁC -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-5">
+            <!-- Tổng số địa bàn & CBCS phụ trách 1 - 2 - 3 TDP/Buôn -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="map-pin" class="w-4 h-4 text-blue-600"></i> Tổng số địa bàn
+                    </h3>
+                    <span class="text-xl font-bold text-blue-700 bg-blue-50 border border-blue-100 px-3 py-0.5 rounded-xl" x-text="totalDiaBan">0</span>
+                </div>
+                <div class="border-t border-slate-100 pt-2.5">
+                    <p class="text-[11px] font-semibold text-slate-500 mb-2">CBCS phụ trách Tổ dân phố / Buôn:</p>
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <button type="button" @click="toggleDiaBanFilter(1)"
+                                :class="diaBanCountFilter === 1 ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200'"
+                                class="border rounded-xl p-2 transition cursor-pointer">
+                            <div class="text-lg font-bold" x-text="diaBanCountStats.one">0</div>
+                            <div class="text-[10px] font-medium opacity-90">1 TDP/Buôn</div>
+                        </button>
+                        <button type="button" @click="toggleDiaBanFilter(2)"
+                                :class="diaBanCountFilter === 2 ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200'"
+                                class="border rounded-xl p-2 transition cursor-pointer">
+                            <div class="text-lg font-bold" x-text="diaBanCountStats.two">0</div>
+                            <div class="text-[10px] font-medium opacity-90">2 TDP/Buôn</div>
+                        </button>
+                        <button type="button" @click="toggleDiaBanFilter(3)"
+                                :class="diaBanCountFilter === 3 ? 'bg-blue-600 text-white border-blue-600' : 'bg-slate-50 hover:bg-blue-50 text-slate-700 border-slate-200'"
+                                class="border rounded-xl p-2 transition cursor-pointer">
+                            <div class="text-lg font-bold" x-text="diaBanCountStats.threePlus">0</div>
+                            <div class="text-[10px] font-medium opacity-90">3+ TDP/Buôn</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CBCS có sinh nhật trong tháng -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col justify-between gap-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="cake" class="w-4 h-4 text-rose-500"></i> Sinh nhật tháng <span x-text="currentMonth"></span>
+                    </h3>
+                    <span class="text-sm font-bold text-rose-600 bg-rose-50 border border-rose-100 px-2.5 py-0.5 rounded-xl" x-text="birthdaysThisMonth.length + ' CBCS'"></span>
+                </div>
+                <div class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+                    <template x-for="cb in birthdaysThisMonth" :key="cb.id">
+                        <button type="button" @click="viewItem(cb)"
+                                class="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-100 px-2.5 py-1 rounded-lg text-[11px] font-medium transition">
+                            <span x-text="'🎂 ' + cb['Họ tên']"></span>
+                            <span class="text-rose-500 font-semibold" x-text="'(' + formatShortDob(cb['Năm sinh']) + ')'"></span>
+                        </button>
+                    </template>
+                    <p x-show="birthdaysThisMonth.length === 0" class="text-xs text-slate-400 italic py-2">Không có CBCS sinh nhật trong tháng này.</p>
+                </div>
+            </div>
+
+            <!-- Thống kê theo Tổ công tác -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="users" class="w-4 h-4 text-indigo-600"></i> Theo Tổ công tác
+                    </h3>
+                    <button type="button" x-show="searchQuery !== '' || diaBanCountFilter !== null"
+                            @click="searchQuery = ''; diaBanCountFilter = null"
+                            class="text-[11px] font-semibold text-blue-600 hover:underline">Xóa lọc</button>
+                </div>
+                <div class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto pr-1">
+                    <template x-for="grp in toCongTacStats" :key="grp.name">
+                        <button type="button" @click="searchQuery = (searchQuery === grp.name ? '' : grp.name)"
+                                :class="searchQuery === grp.name ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border-indigo-100'"
+                                class="inline-flex items-center gap-1.5 border px-2.5 py-1 rounded-lg text-[11px] font-semibold transition">
+                            <span x-text="grp.name"></span>
+                            <span :class="searchQuery === grp.name ? 'bg-white/25 text-white' : 'bg-white text-indigo-700'"
+                                  class="px-1.5 py-0.5 rounded-md text-[10px] font-bold" x-text="grp.count"></span>
+                        </button>
+                    </template>
+                    <p x-show="toCongTacStats.length === 0" class="text-xs text-slate-400 italic py-2">Chưa có dữ liệu Tổ công tác.</p>
+                </div>
+            </div>
+        </div>
+
         <!-- TÌM KIẾM VÀ SẮP XẾP -->
         <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 mb-5 flex flex-col sm:flex-row gap-3 justify-between items-center">
             <div class="relative flex-1 w-full">
                 <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
                     <i data-lucide="search" class="w-4 h-4"></i>
                 </span>
-                <input type="text" x-model="searchQuery" placeholder="Tìm theo họ tên, địa bàn phụ trách, số điện thoại, nơi cư trú..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                <input type="text" x-model="searchQuery" placeholder="Tìm theo họ tên, tổ công tác, địa bàn phụ trách, số điện thoại..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
             </div>
             <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
                 <span class="text-xs font-medium text-slate-500 whitespace-nowrap">Sắp xếp:</span>
@@ -169,7 +249,7 @@
             </div>
         </div>
 
-        <!-- BẢNG HIỂN THỊ DỮ LIỆU CHÍNH -->
+        <!-- BẢNG HIỂN THỊ DỮ LIỆU CHÍNH (CHỈ HIỆN: ẢNH, HỌ TÊN, TỔ CÔNG TÁC, SỐ ĐIỆN THOẠI) -->
         <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
@@ -178,7 +258,7 @@
                             <th class="py-4 px-4 text-center w-14">TT</th>
                             <th class="py-4 px-4 w-20">Ảnh</th>
                             <th class="py-4 px-4">Họ tên</th>
-                            <th class="py-4 px-4">Địa bàn phụ trách</th>
+                            <th class="py-4 px-4">Tổ công tác</th>
                             <th class="py-4 px-4">Số điện thoại</th>
                             <th class="py-4 px-4 text-center w-40">Thao tác</th>
                         </tr>
@@ -196,15 +276,10 @@
                                     <button @click="viewItem(item)" class="font-bold text-slate-900 hover:text-blue-600 text-left transition" x-text="item['Họ tên']"></button>
                                 </td>
                                 <td class="py-3.5 px-4">
-                                    <div class="flex flex-wrap gap-1.5">
-                                        <template x-for="(db, dbIdx) in getDiaBanArray(item)" :key="dbIdx">
-                                            <span class="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-100 text-xs px-2.5 py-1 rounded-lg font-medium">
-                                                <i data-lucide="map-pin" class="w-3 h-3 text-blue-500 shrink-0"></i>
-                                                <span x-text="db"></span>
-                                            </span>
-                                        </template>
-                                        <span x-show="getDiaBanArray(item).length === 0" class="text-slate-400 text-xs italic">Chưa cập nhật</span>
-                                    </div>
+                                    <span class="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 border border-blue-100 text-xs px-3 py-1.5 rounded-xl font-semibold">
+                                        <i data-lucide="users" class="w-3.5 h-3.5 text-blue-500 shrink-0"></i>
+                                        <span x-text="getToCongTac(item)"></span>
+                                    </span>
                                 </td>
                                 <td class="py-3.5 px-4">
                                     <div class="font-semibold text-slate-800" x-text="item['Số điện thoại'] || 'Chưa có'"></div>
@@ -261,30 +336,34 @@
                     <!-- Thông tin cá nhân & công tác -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                         <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
-                            <p class="text-xs text-slate-400 font-medium">Ngày sinh</p>
-                            <p class="font-semibold text-slate-800 mt-0.5" x-text="selectedItem['Năm sinh'] || 'Chưa cập nhật'"></p>
+                            <p class="text-xs text-slate-400 font-medium">Tổ công tác</p>
+                            <p class="font-bold text-blue-700 mt-0.5" x-text="getToCongTac(selectedItem)"></p>
                         </div>
                         <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
                             <p class="text-xs text-slate-400 font-medium">Số điện thoại</p>
                             <p class="font-semibold text-slate-800 mt-0.5" x-text="selectedItem['Số điện thoại'] || 'Chưa cập nhật'"></p>
                         </div>
-                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 sm:col-span-2">
-                            <div class="flex items-center justify-between mb-1.5">
-                                <p class="text-xs text-slate-400 font-medium">Địa bàn phụ trách (<span x-text="getDiaBanArray(selectedItem).length"></span>)</p>
-                            </div>
-                            <div class="flex flex-wrap gap-2">
-                                <template x-for="(db, idx) in getDiaBanArray(selectedItem)" :key="idx">
-                                    <span class="inline-flex items-center gap-1.5 bg-blue-100/70 text-blue-800 px-3 py-1 rounded-xl text-xs font-semibold">
-                                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-600"></i>
-                                        <span x-text="db"></span>
-                                    </span>
-                                </template>
-                                <span x-show="getDiaBanArray(selectedItem).length === 0" class="text-slate-500 text-xs italic">Chưa cập nhật</span>
-                            </div>
+                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                            <p class="text-xs text-slate-400 font-medium">Ngày sinh</p>
+                            <p class="font-semibold text-slate-800 mt-0.5" x-text="selectedItem['Năm sinh'] || 'Chưa cập nhật'"></p>
                         </div>
-                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 sm:col-span-2">
+                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
                             <p class="text-xs text-slate-400 font-medium">Quê quán</p>
                             <p class="font-semibold text-slate-800 mt-0.5" x-text="selectedItem['Quê quán'] || 'Chưa cập nhật'"></p>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 sm:col-span-2">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <p class="text-xs text-slate-400 font-medium">Địa bàn phụ trách (<span x-text="getDiaBanDetails(selectedItem).length"></span>)</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <template x-for="(db, idx) in getDiaBanDetails(selectedItem)" :key="idx">
+                                    <span class="inline-flex items-center gap-1.5 bg-blue-100/70 text-blue-800 px-3 py-1 rounded-xl text-xs font-semibold">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-600"></i>
+                                        <span x-text="db.name"></span>
+                                    </span>
+                                </template>
+                                <span x-show="getDiaBanDetails(selectedItem).length === 0" class="text-slate-500 text-xs italic">Chưa cập nhật</span>
+                            </div>
                         </div>
                         <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 sm:col-span-2">
                             <p class="text-xs text-slate-400 font-medium">Nơi cư trú</p>
@@ -292,9 +371,9 @@
                         </div>
                     </div>
 
-                    <!-- Số liệu hộ / khẩu -->
+                    <!-- Số liệu hộ / khẩu tổng hợp -->
                     <div>
-                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">Số liệu quản lý cư trú</h4>
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">Tổng hợp số liệu quản lý cư trú</h4>
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                             <div class="bg-emerald-50 border border-emerald-100 p-3 rounded-2xl">
                                 <p class="text-[11px] text-emerald-700 font-medium">Tổng hộ thường trú</p>
@@ -312,6 +391,37 @@
                                 <p class="text-[11px] text-orange-700 font-medium">Tổng khẩu tạm trú</p>
                                 <p class="text-xl font-bold text-orange-800 mt-1" x-text="selectedItem['Tổng số khẩu tạm trú'] || 0"></p>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Chi tiết từng địa bàn (chỉ hiện khi phụ trách >= 2 địa bàn) -->
+                    <div x-show="getDiaBanDetails(selectedItem).length >= 2">
+                        <h4 class="text-xs font-bold text-blue-600 uppercase tracking-wider mb-2.5 flex items-center gap-1.5">
+                            <i data-lucide="layers" class="w-3.5 h-3.5"></i> Chi tiết hộ, khẩu từng địa bàn
+                        </h4>
+                        <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                            <table class="w-full text-left text-xs border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                                        <th class="py-2.5 px-3">Địa bàn</th>
+                                        <th class="py-2.5 px-2 text-center text-emerald-700">Hộ TT</th>
+                                        <th class="py-2.5 px-2 text-center text-indigo-700">Khẩu TT</th>
+                                        <th class="py-2.5 px-2 text-center text-amber-700">Hộ Tạm trú</th>
+                                        <th class="py-2.5 px-2 text-center text-orange-700">Khẩu Tạm trú</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    <template x-for="(db, idx) in getDiaBanDetails(selectedItem)" :key="idx">
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="py-2.5 px-3 font-semibold text-slate-800" x-text="db.name"></td>
+                                            <td class="py-2.5 px-2 text-center font-bold text-emerald-700" x-text="db.hoThuongTru || 0"></td>
+                                            <td class="py-2.5 px-2 text-center font-bold text-indigo-700" x-text="db.khauThuongTru || 0"></td>
+                                            <td class="py-2.5 px-2 text-center font-bold text-amber-700" x-text="db.hoTamTru || 0"></td>
+                                            <td class="py-2.5 px-2 text-center font-bold text-orange-700" x-text="db.khauTamTru || 0"></td>
+                                        </tr>
+                                    </template>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
 
@@ -383,44 +493,80 @@
                             <input type="text" x-model="form['Họ tên']" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày sinh (dd/mm/yyyy) *</label>
-                            <input type="text" x-model="form['Năm sinh']" required placeholder="VD: 25/07/1979" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Tổ công tác *</label>
+                            <input type="text" x-model="form['Tổ công tác']" required placeholder="VD: Tổ CSKV Thành Công" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Số điện thoại</label>
                             <input type="text" x-model="form['Số điện thoại']" placeholder="VD: 0905123456" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày sinh (dd/mm/yyyy) *</label>
+                            <input type="text" x-model="form['Năm sinh']" required placeholder="VD: 25/07/1979" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Cấp bậc</label>
                             <input type="text" x-model="form['Cấp bậc']" placeholder="VD: Thiếu tá" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
-                        <div class="sm:col-span-2">
+                        <div>
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Chức vụ</label>
                             <input type="text" x-model="form['Chức vụ']" placeholder="VD: Cảnh sát khu vực" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
 
-                        <!-- ĐỊA BÀN PHỤ TRÁCH (NHIỀU ĐỊA BÀN) -->
-                        <div class="sm:col-span-3 bg-blue-50/50 border border-blue-100 p-4 rounded-2xl space-y-2.5">
-                            <div class="flex items-center justify-between">
+                        <!-- ĐỊA BÀN PHỤ TRÁCH + SỐ HỘ/KHẨU RIÊNG TỪNG ĐỊA BÀN -->
+                        <div class="sm:col-span-3 bg-blue-50/50 border border-blue-100 p-4 rounded-2xl space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
                                 <label class="text-xs font-bold text-blue-800 uppercase tracking-wider flex items-center gap-1.5">
-                                    <i data-lucide="map-pin" class="w-4 h-4 text-blue-600"></i> Địa bàn phụ trách
+                                    <i data-lucide="map-pin" class="w-4 h-4 text-blue-600"></i> Địa bàn phụ trách & Số liệu hộ, khẩu
                                 </label>
                                 <button type="button" @click="addDiaBan()" class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-1.5 rounded-xl shadow-sm transition">
                                     <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm địa bàn
                                 </button>
                             </div>
-                            <div class="space-y-2">
-                                <template x-for="(db, idx) in form.diaBanList" :key="idx">
-                                    <div class="flex items-center gap-2">
-                                        <span class="text-xs font-bold text-blue-600 w-6 text-center" x-text="idx + 1 + '.'"></span>
-                                        <input type="text" x-model="form.diaBanList[idx]" :placeholder="'Nhập địa bàn phụ trách thứ ' + (idx + 1) + ' (VD: Tổ dân phố 1, P. Thành Công)'"
-                                               class="flex-1 px-3 py-2 bg-white border border-blue-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                                        <button type="button" @click="removeDiaBan(idx)" x-show="form.diaBanList.length > 1"
-                                                class="p-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl transition" title="Xóa địa bàn này">
-                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                        </button>
+
+                            <div class="space-y-3">
+                                <template x-for="(db, idx) in form.diaBanDetails" :key="idx">
+                                    <div class="bg-white border border-blue-200/80 p-3.5 rounded-2xl space-y-2.5 shadow-sm">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs font-bold bg-blue-100 text-blue-700 w-6 h-6 rounded-lg flex items-center justify-center shrink-0" x-text="idx + 1"></span>
+                                            <input type="text" x-model="db.name" :placeholder="'Nhập tên địa bàn thứ ' + (idx + 1) + ' (VD: Tổ dân phố 1, P. Thành Công)'"
+                                                   class="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                            <button type="button" @click="removeDiaBan(idx)" x-show="form.diaBanDetails.length > 1"
+                                                    class="p-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl transition shrink-0" title="Xóa địa bàn này">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
+                                        </div>
+                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pl-0 sm:pl-8">
+                                            <div>
+                                                <label class="block text-[11px] font-semibold text-emerald-700 mb-1">Hộ thường trú</label>
+                                                <input type="number" min="0" x-model.number="db.hoThuongTru" class="w-full px-2.5 py-1.5 bg-emerald-50/50 border border-emerald-200 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-semibold text-indigo-700 mb-1">Khẩu thường trú</label>
+                                                <input type="number" min="0" x-model.number="db.khauThuongTru" class="w-full px-2.5 py-1.5 bg-indigo-50/50 border border-indigo-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-semibold text-amber-700 mb-1">Hộ tạm trú</label>
+                                                <input type="number" min="0" x-model.number="db.hoTamTru" class="w-full px-2.5 py-1.5 bg-amber-50/50 border border-amber-200 rounded-xl text-sm focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                                            </div>
+                                            <div>
+                                                <label class="block text-[11px] font-semibold text-orange-700 mb-1">Khẩu tạm trú</label>
+                                                <input type="number" min="0" x-model.number="db.khauTamTru" class="w-full px-2.5 py-1.5 bg-orange-50/50 border border-orange-200 rounded-xl text-sm focus:ring-2 focus:ring-orange-500 focus:outline-none">
+                                            </div>
+                                        </div>
                                     </div>
                                 </template>
+                            </div>
+
+                            <!-- Tổng cộng tự động khi có từ 2 địa bàn trở lên -->
+                            <div x-show="form.diaBanDetails.length >= 2" class="bg-blue-100/70 border border-blue-200 px-3.5 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-blue-900">
+                                <span>Tổng cộng (<span x-text="form.diaBanDetails.length"></span> địa bàn):</span>
+                                <div class="flex flex-wrap gap-3">
+                                    <span class="text-emerald-800">Hộ TT: <b x-text="formTotals.hoThuongTru"></b></span>
+                                    <span class="text-indigo-800">Khẩu TT: <b x-text="formTotals.khauThuongTru"></b></span>
+                                    <span class="text-amber-800">Hộ tạm: <b x-text="formTotals.hoTamTru"></b></span>
+                                    <span class="text-orange-800">Khẩu tạm: <b x-text="formTotals.khauTamTru"></b></span>
+                                </div>
                             </div>
                         </div>
 
@@ -439,28 +585,6 @@
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-slate-600 mb-1">Tên ngân hàng</label>
                             <input type="text" x-model="form['Tên ngân hàng']" placeholder="VD: Vietcombank / BIDV / Agribank..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                        </div>
-                    </div>
-
-                    <div class="border-t pt-4">
-                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Số liệu cư trú</h4>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tổng hộ thường trú</label>
-                                <input type="number" x-model.number="form['Tổng số hộ thường trú']" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tổng khẩu thường trú</label>
-                                <input type="number" x-model.number="form['Tổng số khẩu thường trú']" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tổng hộ tạm trú</label>
-                                <input type="number" x-model.number="form['Tổng số hộ tạm trú']" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tổng khẩu tạm trú</label>
-                                <input type="number" x-model.number="form['Tổng số khẩu tạm trú']" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                            </div>
                         </div>
                     </div>
 
@@ -510,6 +634,7 @@
                 currentWeekday: '',
                 currentDate: '',
                 currentTime: '',
+                currentMonth: new Date().getMonth() + 1,
 
                 // Mật khẩu & Đăng nhập
                 isAuthenticated: false,
@@ -523,6 +648,7 @@
                 cskvList: [],
                 birthdayAlerts: [],
                 searchQuery: '',
+                diaBanCountFilter: null,
                 sortBy: 'name_asc',
                 showModal: false,
                 showDetailModal: false,
@@ -530,7 +656,7 @@
                 isEditing: false,
                 isCameraOpen: false,
                 mediaStream: null,
-                form: { diaBanList: [''] },
+                form: { diaBanDetails: [{ name: '', hoThuongTru: 0, khauThuongTru: 0, hoTamTru: 0, khauTamTru: 0 }] },
 
                 init() {
                     this.updateClock();
@@ -546,7 +672,7 @@
                         this.isAuthenticated = true;
                     }
 
-                    const savedData = localStorage.getItem('cskv_ds_cbcs_v8') || localStorage.getItem('cskv_ds_cbcs_v7') || localStorage.getItem('cskv_ds_cbcs_v6');
+                    const savedData = localStorage.getItem('cskv_ds_cbcs_v10') || localStorage.getItem('cskv_ds_cbcs_v9') || localStorage.getItem('cskv_ds_cbcs_v8') || localStorage.getItem('cskv_ds_cbcs_v7') || localStorage.getItem('cskv_ds_cbcs_v6');
                     if (savedData) {
                         this.cskvList = JSON.parse(savedData);
                     } else {
@@ -555,10 +681,15 @@
                                 id: 1,
                                 image: '',
                                 'Họ tên': 'Nguyễn Văn A',
+                                'Tổ công tác': 'Tổ CSKV Thành Công',
                                 'Năm sinh': '25/07/1979',
                                 'Cấp bậc': 'Thiếu tá',
                                 'Chức vụ': 'Cảnh sát khu vực',
                                 'Địa bàn phụ trách': 'CSKV Thành Công; CSKV Tân Lợi',
+                                diaBanDetails: [
+                                    { name: 'CSKV Thành Công', hoThuongTru: 70, khauThuongTru: 260, hoTamTru: 10, khauTamTru: 20 },
+                                    { name: 'CSKV Tân Lợi', hoThuongTru: 50, khauThuongTru: 190, hoTamTru: 5, khauTamTru: 10 }
+                                ],
                                 'Quê quán': 'TP. Buôn Ma Thuột, Đắk Lắk',
                                 'Nơi cư trú': 'Phường Thành Công, TP. Buôn Ma Thuột, Đắk Lắk',
                                 'Số tài khoản ngân hàng': '1903456789012',
@@ -589,10 +720,74 @@
                     this.$nextTick(() => lucide.createIcons());
                 },
 
+                getToCongTac(item) {
+                    if (!item) return 'Chưa cập nhật';
+                    return item['Tổ công tác'] || item['Địa bàn phụ trách'] || 'Chưa cập nhật';
+                },
+
+                formatShortDob(dob) {
+                    if (!dob) return '';
+                    const parts = String(dob).split(/[\/\-]/);
+                    if (parts.length >= 2) {
+                        return parts[0].padStart(2, '0') + '/' + parts[1].padStart(2, '0');
+                    }
+                    return dob;
+                },
+
+                toggleDiaBanFilter(count) {
+                    this.diaBanCountFilter = this.diaBanCountFilter === count ? null : count;
+                },
+
+                get totalDiaBan() {
+                    return this.cskvList.reduce((sum, item) => sum + this.getDiaBanDetails(item).length, 0);
+                },
+
+                get diaBanCountStats() {
+                    let one = 0, two = 0, threePlus = 0;
+                    this.cskvList.forEach(item => {
+                        const len = this.getDiaBanDetails(item).length;
+                        if (len === 1) one++;
+                        else if (len === 2) two++;
+                        else if (len >= 3) threePlus++;
+                    });
+                    return { one, two, threePlus };
+                },
+
+                get birthdaysThisMonth() {
+                    const month = new Date().getMonth() + 1;
+                    return this.cskvList
+                        .filter(item => {
+                            const dob = item['Năm sinh'];
+                            if (!dob) return false;
+                            const parts = String(dob).split(/[\/\-]/);
+                            if (parts.length >= 2) {
+                                return parseInt(parts[1], 10) === month;
+                            }
+                            return false;
+                        })
+                        .sort((a, b) => {
+                            const dayA = parseInt(String(a['Năm sinh']).split(/[\/\-]/)[0], 10) || 0;
+                            const dayB = parseInt(String(b['Năm sinh']).split(/[\/\-]/)[0], 10) || 0;
+                            return dayA - dayB;
+                        });
+                },
+
+                get toCongTacStats() {
+                    const map = {};
+                    this.cskvList.forEach(item => {
+                        const name = this.getToCongTac(item);
+                        map[name] = (map[name] || 0) + 1;
+                    });
+                    return Object.entries(map)
+                        .map(([name, count]) => ({ name, count }))
+                        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+                },
+
                 updateClock() {
                     const now = new Date();
                     const weekdays = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
                     this.currentWeekday = weekdays[now.getDay()];
+                    this.currentMonth = now.getMonth() + 1;
                     const dd = String(now.getDate()).padStart(2, '0');
                     const mm = String(now.getMonth() + 1).padStart(2, '0');
                     const yyyy = now.getFullYear();
@@ -603,24 +798,52 @@
                     this.currentTime = `${hh}:${min}:${ss}`;
                 },
 
-                getDiaBanArray(item) {
-                    const val = item && item['Địa bàn phụ trách'];
+                getDiaBanDetails(item) {
+                    if (!item) return [];
+                    if (Array.isArray(item.diaBanDetails) && item.diaBanDetails.length > 0) {
+                        return item.diaBanDetails.filter(d => d && String(d.name || '').trim() !== '');
+                    }
+                    const val = item['Địa bàn phụ trách'];
                     if (!val) return [];
-                    if (Array.isArray(val)) return val.map(s => String(s).trim()).filter(Boolean);
-                    return String(val).split(/[;,\n]+/).map(s => s.trim()).filter(Boolean);
+                    const names = String(val).split(/[;,\n]+/).map(s => s.trim()).filter(Boolean);
+                    if (names.length === 1) {
+                        return [{
+                            name: names[0],
+                            hoThuongTru: Number(item['Tổng số hộ thường trú'] || 0),
+                            khauThuongTru: Number(item['Tổng số khẩu thường trú'] || 0),
+                            hoTamTru: Number(item['Tổng số hộ tạm trú'] || 0),
+                            khauTamTru: Number(item['Tổng số khẩu tạm trú'] || 0)
+                        }];
+                    }
+                    return names.map(name => ({
+                        name,
+                        hoThuongTru: 0,
+                        khauThuongTru: 0,
+                        hoTamTru: 0,
+                        khauTamTru: 0
+                    }));
+                },
+
+                get formTotals() {
+                    const list = this.form.diaBanDetails || [];
+                    return list.reduce((acc, d) => {
+                        acc.hoThuongTru += Number(d.hoThuongTru || 0);
+                        acc.khauThuongTru += Number(d.khauThuongTru || 0);
+                        acc.hoTamTru += Number(d.hoTamTru || 0);
+                        acc.khauTamTru += Number(d.khauTamTru || 0);
+                        return acc;
+                    }, { hoThuongTru: 0, khauThuongTru: 0, hoTamTru: 0, khauTamTru: 0 });
                 },
 
                 addDiaBan() {
-                    if (!this.form.diaBanList) this.form.diaBanList = [];
-                    this.form.diaBanList.push('');
+                    if (!this.form.diaBanDetails) this.form.diaBanDetails = [];
+                    this.form.diaBanDetails.push({ name: '', hoThuongTru: 0, khauThuongTru: 0, hoTamTru: 0, khauTamTru: 0 });
                     this.$nextTick(() => lucide.createIcons());
                 },
 
                 removeDiaBan(index) {
-                    if (this.form.diaBanList.length > 1) {
-                        this.form.diaBanList.splice(index, 1);
-                    } else {
-                        this.form.diaBanList[0] = '';
+                    if (this.form.diaBanDetails.length > 1) {
+                        this.form.diaBanDetails.splice(index, 1);
                     }
                 },
 
@@ -664,7 +887,7 @@
                 },
 
                 saveToStorage() {
-                    localStorage.setItem('cskv_ds_cbcs_v8', JSON.stringify(this.cskvList));
+                    localStorage.setItem('cskv_ds_cbcs_v10', JSON.stringify(this.cskvList));
                 },
 
                 checkBirthdayAt6AM() {
@@ -703,10 +926,18 @@
 
                 get filteredList() {
                     let result = [...this.cskvList];
+                    if (this.diaBanCountFilter !== null) {
+                        result = result.filter(item => {
+                            const len = this.getDiaBanDetails(item).length;
+                            if (this.diaBanCountFilter === 3) return len >= 3;
+                            return len === this.diaBanCountFilter;
+                        });
+                    }
                     if (this.searchQuery.trim() !== '') {
                         const q = this.searchQuery.toLowerCase();
                         result = result.filter(item => 
                             (item['Họ tên'] && item['Họ tên'].toLowerCase().includes(q)) ||
+                            (item['Tổ công tác'] && String(item['Tổ công tác']).toLowerCase().includes(q)) ||
                             (item['Địa bàn phụ trách'] && String(item['Địa bàn phụ trách']).toLowerCase().includes(q)) ||
                             (item['Số điện thoại'] && String(item['Số điện thoại']).toLowerCase().includes(q)) ||
                             (item['Quê quán'] && item['Quê quán'].toLowerCase().includes(q)) ||
@@ -735,11 +966,12 @@
                         id: Date.now(),
                         image: '',
                         'Họ tên': '',
+                        'Tổ công tác': '',
                         'Năm sinh': '',
                         'Cấp bậc': '',
                         'Chức vụ': 'Cảnh sát khu vực',
                         'Địa bàn phụ trách': '',
-                        diaBanList: [''],
+                        diaBanDetails: [{ name: '', hoThuongTru: 0, khauThuongTru: 0, hoTamTru: 0, khauTamTru: 0 }],
                         'Quê quán': '',
                         'Nơi cư trú': '',
                         'Số tài khoản ngân hàng': '',
@@ -756,10 +988,11 @@
 
                 editItem(item) {
                     this.isEditing = true;
-                    const arr = this.getDiaBanArray(item);
+                    const details = this.getDiaBanDetails(item).map(d => ({ ...d }));
                     this.form = {
                         ...item,
-                        diaBanList: arr.length > 0 ? arr : ['']
+                        'Tổ công tác': item['Tổ công tác'] || item['Địa bàn phụ trách'] || '',
+                        diaBanDetails: details.length > 0 ? details : [{ name: '', hoThuongTru: 0, khauThuongTru: 0, hoTamTru: 0, khauTamTru: 0 }]
                     };
                     this.showModal = true;
                     this.$nextTick(() => lucide.createIcons());
@@ -771,9 +1004,36 @@
                 },
 
                 saveItem() {
-                    const cleanedDiaBan = (this.form.diaBanList || []).map(s => s.trim()).filter(Boolean).join('; ');
-                    const payload = { ...this.form, 'Địa bàn phụ trách': cleanedDiaBan };
-                    delete payload.diaBanList;
+                    const cleanedDetails = (this.form.diaBanDetails || [])
+                        .map(d => ({
+                            name: String(d.name || '').trim(),
+                            hoThuongTru: Number(d.hoThuongTru || 0),
+                            khauThuongTru: Number(d.khauThuongTru || 0),
+                            hoTamTru: Number(d.hoTamTru || 0),
+                            khauTamTru: Number(d.khauTamTru || 0)
+                        }))
+                        .filter(d => d.name !== '');
+
+                    const totals = cleanedDetails.reduce((acc, d) => {
+                        acc.hoThuongTru += d.hoThuongTru;
+                        acc.khauThuongTru += d.khauThuongTru;
+                        acc.hoTamTru += d.hoTamTru;
+                        acc.khauTamTru += d.khauTamTru;
+                        return acc;
+                    }, { hoThuongTru: 0, khauThuongTru: 0, hoTamTru: 0, khauTamTru: 0 });
+
+                    const toCongTac = String(this.form['Tổ công tác'] || '').trim() || cleanedDetails.map(d => d.name).join('; ');
+
+                    const payload = {
+                        ...this.form,
+                        'Tổ công tác': toCongTac,
+                        'Địa bàn phụ trách': cleanedDetails.map(d => d.name).join('; '),
+                        diaBanDetails: cleanedDetails,
+                        'Tổng số hộ thường trú': totals.hoThuongTru,
+                        'Tổng số khẩu thường trú': totals.khauThuongTru,
+                        'Tổng số hộ tạm trú': totals.hoTamTru,
+                        'Tổng số khẩu tạm trú': totals.khauTamTru
+                    };
 
                     if (this.isEditing) {
                         const index = this.cskvList.findIndex(i => i.id === payload.id);
@@ -844,10 +1104,14 @@
                     const dataToExport = this.cskvList.map((item, index) => {
                         let obj = { 'TT': index + 1 };
                         for (let key in item) {
-                            if (key !== 'id' && key !== 'image' && key !== 'diaBanList') {
+                            if (key !== 'id' && key !== 'image' && key !== 'diaBanDetails') {
                                 obj[key] = item[key];
                             }
                         }
+                        const details = this.getDiaBanDetails(item);
+                        obj['Chi tiết từng địa bàn'] = details
+                            .map(d => `${d.name} (TT: ${d.hoThuongTru} hộ/${d.khauThuongTru} khẩu; Tạm: ${d.hoTamTru} hộ/${d.khauTamTru} khẩu)`)
+                            .join(' | ');
                         return obj;
                     });
                     const worksheet = XLSX.utils.json_to_sheet(dataToExport);
