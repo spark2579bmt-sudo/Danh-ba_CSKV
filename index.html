@@ -10,78 +10,114 @@
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <!-- SheetJS (XLSX) CDN -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-    <!-- QRCodeJS CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @keyframes bounce-slow {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-bounce-slow {
+            animation: bounce-slow 2s infinite;
+        }
+    </style>
 </head>
-<body class="bg-gray-100 min-h-screen font-sans text-gray-800" x-data="cskvApp()" x-init="init()">
+<body class="bg-slate-50 min-h-screen font-sans text-slate-800" x-data="cskvApp()" x-init="init()">
 
-    <div class="container mx-auto px-4 py-8 max-w-7xl">
+    <!-- MÀN HÌNH ĐĂNG NHẬP -->
+    <div x-show="!isAuthenticated" class="fixed inset-0 z-50 bg-gradient-to-br from-blue-900 via-blue-800 to-slate-900 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-md border border-white/20">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center gap-2 bg-blue-50 text-blue-700 border border-blue-100 px-3.5 py-1.5 rounded-full text-xs font-semibold mb-4">
+                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                    <span x-text="currentWeekday + ' • ' + currentDate + ' • ' + currentTime"></span>
+                </div>
+                <div class="w-16 h-16 bg-blue-50 text-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-sm">
+                    <i data-lucide="shield-check" class="w-9 h-9"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-900">Hệ thống Quản lý CBCS</h2>
+                <p class="text-sm text-slate-500 mt-1">Vui lòng nhập mật khẩu để truy cập dữ liệu</p>
+            </div>
+            <form @submit.prevent="login()" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1.5 uppercase tracking-wider">Mật khẩu bảo vệ</label>
+                    <div class="relative">
+                        <input :type="showPass ? 'text' : 'password'" x-model="loginPassword" placeholder="Nhập mật khẩu..." required
+                               class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm pr-10">
+                        <button type="button" @click="showPass = !showPass" class="absolute inset-y-0 right-0 px-3 text-slate-400 hover:text-slate-600 flex items-center">
+                            <i :data-lucide="showPass ? 'eye-off' : 'eye'" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <p x-show="loginError" class="text-red-500 text-xs mt-1.5 font-medium" x-text="loginError"></p>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i> Đăng nhập hệ thống
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- NỘI DUNG CHÍNH -->
+    <div x-show="isAuthenticated" style="display: none;" class="container mx-auto px-4 py-6 max-w-6xl">
         
-        <!-- TIÊU ĐỀ -->
-        <header class="mb-8 flex flex-col md:flex-row justify-between items-center gap-4 bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-            <div>
-                <h1 class="text-2xl md:text-3xl font-bold text-gray-900 flex items-center gap-2">
-                    <i data-lucide="shield-check" class="w-8 h-8 text-blue-600"></i> Quản lý Danh sách CBCS CSKV
-                </h1>
-                <p class="text-gray-500 text-sm mt-1">Hệ thống quản lý dữ liệu Cán bộ chiến sĩ Cảnh sát khu vực chuẩn biểu mẫu</p>
+        <!-- TIÊU ĐỀ & THANH CÔNG CỤ -->
+        <header class="mb-6 flex flex-col lg:flex-row justify-between items-center gap-4 bg-white p-5 rounded-3xl shadow-sm border border-slate-200/80">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 w-full lg:w-auto">
+                <div class="flex items-center gap-3">
+                    <div class="p-3 bg-blue-600 text-white rounded-2xl shadow-sm shrink-0">
+                        <i data-lucide="shield-check" class="w-7 h-7"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl md:text-2xl font-bold text-slate-900">Danh sách CBCS CSKV</h1>
+                        <p class="text-slate-500 text-xs mt-0.5">Hệ thống quản lý địa bàn & thông tin cán bộ chiến sĩ</p>
+                    </div>
+                </div>
+                <div class="inline-flex items-center gap-2 bg-slate-50 border border-slate-200 text-slate-700 px-3.5 py-2 rounded-2xl text-xs font-semibold sm:ml-2">
+                    <i data-lucide="calendar-clock" class="w-4 h-4 text-blue-600 shrink-0"></i>
+                    <span x-text="currentWeekday"></span>
+                    <span class="text-slate-300">•</span>
+                    <span x-text="currentDate"></span>
+                    <span class="text-slate-300">•</span>
+                    <span class="text-blue-700 font-bold tabular-nums" x-text="currentTime"></span>
+                </div>
             </div>
             
-            <!-- CÁC NÚT THAO TÁC -->
-            <div class="flex flex-wrap gap-2 w-full md:w-auto justify-end">
-                <button @click="openModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 shadow-sm transition text-sm font-medium">
+            <div class="flex flex-wrap gap-2 w-full lg:w-auto justify-end">
+                <button @click="openModal()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition text-sm font-medium">
                     <i data-lucide="user-plus" class="w-4 h-4"></i> Thêm mới
                 </button>
-                <button @click="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 shadow-sm transition text-sm font-medium">
-                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất Excel chuẩn mẫu
+                <button @click="exportExcel()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition text-sm font-medium">
+                    <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất Excel
                 </button>
-                <label class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 shadow-sm transition cursor-pointer text-sm font-medium">
+                <label class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition cursor-pointer text-sm font-medium">
                     <i data-lucide="file-up" class="w-4 h-4"></i> Nhập Excel
                     <input type="file" accept=".xlsx, .xls" class="hidden" @change="importExcel($event)">
                 </label>
-                <button @click="confirmDeleteAll()" class="bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 px-3 py-2 rounded-xl flex items-center gap-2 transition text-sm font-medium">
-                    <i data-lucide="trash-2" class="w-4 h-4"></i> Xóa hết
+                <button @click="openChangePassModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl flex items-center gap-1.5 transition text-sm font-medium" title="Đổi mật khẩu">
+                    <i data-lucide="key-round" class="w-4 h-4"></i> Đổi MK
+                </button>
+                <button @click="logout()" class="bg-slate-100 hover:bg-red-50 hover:text-red-600 text-slate-600 px-3 py-2 rounded-xl flex items-center gap-1.5 transition text-sm font-medium" title="Khóa màn hình">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
                 </button>
             </div>
         </header>
 
-        <!-- TÌM KIẾM VÀ BỘ LỌC (ĐÃ ĐƯA LÊN TRÊN NGAY SAU HÀNG NÚT THAO TÁC) -->
-        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-200 mb-6 flex flex-col md:flex-row gap-4 justify-between items-center">
-            <div class="relative flex-1 w-full">
-                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
-                    <i data-lucide="search" class="w-4 h-4"></i>
-                </span>
-                <input type="text" x-model="searchQuery" placeholder="Tìm theo họ tên, số điện thoại, quê quán, nơi cư trú, tổ công tác..." class="w-full pl-9 pr-4 py-2 bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-            </div>
-            <div class="flex items-center gap-2 w-full md:w-auto justify-end">
-                <span class="text-sm text-gray-500 whitespace-nowrap">Sắp xếp:</span>
-                <select x-model="sortBy" class="px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
-                    <option value="name_asc">Họ tên (A - Z)</option>
-                    <option value="name_desc">Họ tên (Z - A)</option>
-                    <option value="dob_asc">Năm sinh tăng dần</option>
-                </select>
-            </div>
-        </div>
-
-        <!-- THÔNG BÁO / CẢNH BÁO SINH NHẬT LÚC 06:00 SÁNG -->
-        <div x-show="birthdayAlerts.length > 0" class="mb-6 bg-gradient-to-r from-pink-500 to-rose-500 text-white p-4 rounded-2xl shadow-md flex items-start gap-3" style="display: none;">
-            <div class="p-2 bg-white/20 rounded-xl mt-0.5">
-                <i data-lucide="cake" class="w-6 h-6"></i>
-            </div>
-            <div class="flex-1">
-                <h3 class="font-bold text-base flex items-center gap-2">
-                    <span>Cảnh báo Sinh nhật hôm nay (Hệ thống kiểm tra lúc 06:00 sáng)</span>
-                    <span class="text-xs bg-white/30 px-2 py-0.5 rounded-full" x-text="birthdayAlerts.length + ' CBCS'"></span>
+        <!-- CẢNH BÁO SINH NHẬT LÚC 06:00 SÁNG KÈM BÓ HOA -->
+        <div x-show="birthdayAlerts.length > 0" class="mb-6 bg-gradient-to-r from-pink-500 via-rose-500 to-orange-400 text-white p-5 rounded-3xl shadow-lg flex flex-col sm:flex-row items-center gap-4 border border-white/20" style="display: none;">
+            <div class="text-5xl animate-bounce-slow drop-shadow-md select-none">💐</div>
+            <div class="flex-1 text-center sm:text-left">
+                <h3 class="font-bold text-lg flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    <span>Chúc mừng Sinh nhật hôm nay!</span>
+                    <span class="text-xs bg-white/25 backdrop-blur-sm px-2.5 py-0.5 rounded-full font-semibold" x-text="birthdayAlerts.length + ' đồng chí'"></span>
                 </h3>
-                <p class="text-xs text-white/90 mt-1">Hôm nay là ngày sinh nhật của các đồng chí sau. Hãy gửi lời chúc mừng tốt đẹp nhất!</p>
-                <div class="mt-2 flex flex-wrap gap-2">
+                <p class="text-xs text-white/90 mt-1">Hệ thống tự động cảnh báo lúc 06:00 sáng. Kính chúc các đồng chí luôn mạnh khỏe, công tác tốt!</p>
+                <div class="mt-3 flex flex-wrap justify-center sm:justify-start gap-2">
                     <template x-for="cb in birthdayAlerts" :key="cb.id">
-                        <div class="bg-white/15 border border-white/20 px-3 py-1.5 rounded-xl text-xs flex items-center gap-2">
-                            <span class="font-semibold" x-text="cb['Họ tên']"></span>
-                            <span class="opacity-80" x-text="'(' + cb['Năm sinh'] + ')'"></span>
-                            <a :href="'https://zalo.me/' + cb['Số điện thoại']" target="_blank" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-0.5 rounded-lg flex items-center gap-1 font-medium transition" x-show="cb['Số điện thoại']">
-                                <i data-lucide="message-circle" class="w-3 h-3"></i> Chúc Zalo
+                        <div class="bg-white/20 backdrop-blur-md border border-white/30 px-3.5 py-1.5 rounded-xl text-xs flex items-center gap-2 shadow-sm">
+                            <span class="font-bold" x-text="'🎂 ' + cb['Họ tên']"></span>
+                            <span class="opacity-90" x-text="'(' + cb['Năm sinh'] + ')'"></span>
+                            <a :href="'https://zalo.me/' + cb['Số điện thoại']" target="_blank" class="bg-white text-rose-600 hover:bg-rose-50 px-2 py-0.5 rounded-lg flex items-center gap-1 font-semibold transition" x-show="cb['Số điện thoại']">
+                                <i data-lucide="message-circle" class="w-3 h-3"></i> Gửi lời chúc
                             </a>
                         </div>
                     </template>
@@ -89,156 +125,103 @@
             </div>
         </div>
 
-        <!-- THỐNG KÊ TỔNG QUAN -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center justify-between">
-                <div>
-                    <p class="text-gray-500 text-xs font-semibold uppercase tracking-wider">Tổng số CBCS</p>
-                    <h3 class="text-2xl font-bold text-gray-900 mt-1" x-text="cskvList.length">0</h3>
-                </div>
-                <div class="p-3 bg-blue-50 text-blue-600 rounded-xl">
-                    <i data-lucide="users" class="w-6 h-6"></i>
-                </div>
+        <!-- THỐNG KÊ NHANH -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 text-center">
+                <p class="text-slate-500 text-[11px] font-semibold uppercase tracking-wider">Tổng CBCS</p>
+                <h3 class="text-2xl font-bold text-blue-600 mt-1" x-text="cskvList.length">0</h3>
             </div>
-            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center justify-between">
-                <div>
-                    <p class="text-gray-500 text-xs font-semibold uppercase tracking-wider">Hộ thường trú</p>
-                    <h3 class="text-2xl font-bold text-gray-900 mt-1" x-text="totalHoThuongTru">0</h3>
-                </div>
-                <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
-                    <i data-lucide="home" class="w-6 h-6"></i>
-                </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 text-center">
+                <p class="text-slate-500 text-[11px] font-semibold uppercase tracking-wider">Hộ thường trú</p>
+                <h3 class="text-2xl font-bold text-emerald-600 mt-1" x-text="totalHoThuongTru">0</h3>
             </div>
-            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center justify-between">
-                <div>
-                    <p class="text-gray-500 text-xs font-semibold uppercase tracking-wider">Khẩu thường trú</p>
-                    <h3 class="text-2xl font-bold text-gray-900 mt-1" x-text="totalKhauThuongTru">0</h3>
-                </div>
-                <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
-                    <i data-lucide="user-check" class="w-6 h-6"></i>
-                </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 text-center">
+                <p class="text-slate-500 text-[11px] font-semibold uppercase tracking-wider">Khẩu thường trú</p>
+                <h3 class="text-2xl font-bold text-indigo-600 mt-1" x-text="totalKhauThuongTru">0</h3>
             </div>
-            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center justify-between">
-                <div>
-                    <p class="text-gray-500 text-xs font-semibold uppercase tracking-wider">Hộ tạm trú</p>
-                    <h3 class="text-2xl font-bold text-gray-900 mt-1" x-text="totalHoTamTru">0</h3>
-                </div>
-                <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
-                    <i data-lucide="building" class="w-6 h-6"></i>
-                </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 text-center">
+                <p class="text-slate-500 text-[11px] font-semibold uppercase tracking-wider">Hộ tạm trú</p>
+                <h3 class="text-2xl font-bold text-amber-600 mt-1" x-text="totalHoTamTru">0</h3>
             </div>
-            <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 flex items-center justify-between">
-                <div>
-                    <p class="text-gray-500 text-xs font-semibold uppercase tracking-wider">Khẩu tạm trú</p>
-                    <h3 class="text-2xl font-bold text-gray-900 mt-1" x-text="totalKhauTamTru">0</h3>
-                </div>
-                <div class="p-3 bg-orange-50 text-orange-600 rounded-xl">
-                    <i data-lucide="users-round" class="w-6 h-6"></i>
-                </div>
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 text-center col-span-2 sm:col-span-1">
+                <p class="text-slate-500 text-[11px] font-semibold uppercase tracking-wider">Khẩu tạm trú</p>
+                <h3 class="text-2xl font-bold text-orange-600 mt-1" x-text="totalKhauTamTru">0</h3>
             </div>
         </div>
 
-        <!-- THỐNG KÊ CHI TIẾT THEO CỘT TỔ CÔNG TÁC -->
-        <div class="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 mb-6">
-            <h3 class="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
-                <i data-lucide="layers" class="w-4 h-4 text-purple-600"></i> Thống kê tổng hợp theo cột Tổ công tác
-            </h3>
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs">
-                    <thead>
-                        <tr class="bg-gray-50 border-b border-gray-200 text-gray-500 uppercase">
-                            <th class="py-2.5 px-3">Tổ công tác</th>
-                            <th class="py-2.5 px-3 text-center">Số lượng CBCS</th>
-                            <th class="py-2.5 px-3 text-center">Hộ thường trú</th>
-                            <th class="py-2.5 px-3 text-center">Khẩu thường trú</th>
-                            <th class="py-2.5 px-3 text-center">Hộ tạm trú</th>
-                            <th class="py-2.5 px-3 text-center">Khẩu tạm trú</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100 text-gray-700">
-                        <template x-for="team in teamStats" :key="team.name">
-                            <tr class="hover:bg-gray-50 cursor-pointer" @click="searchQuery = team.name">
-                                <td class="py-2.5 px-3 font-semibold text-purple-600" x-text="team.name"></td>
-                                <td class="py-2.5 px-3 text-center font-medium" x-text="team.cbcsCount"></td>
-                                <td class="py-2.5 px-3 text-center" x-text="team.hoTT"></td>
-                                <td class="py-2.5 px-3 text-center" x-text="team.khauTT"></td>
-                                <td class="py-2.5 px-3 text-center" x-text="team.hoTP"></td>
-                                <td class="py-2.5 px-3 text-center" x-text="team.khauTP"></td>
-                            </tr>
-                        </template>
-                        <template x-if="teamStats.length === 0">
-                            <tr>
-                                <td colspan="6" class="py-4 text-center text-gray-400">Chưa có dữ liệu tổ công tác.</td>
-                            </tr>
-                        </template>
-                    </tbody>
-                </table>
+        <!-- TÌM KIẾM VÀ SẮP XẾP -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200/80 mb-5 flex flex-col sm:flex-row gap-3 justify-between items-center">
+            <div class="relative flex-1 w-full">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                    <i data-lucide="search" class="w-4 h-4"></i>
+                </span>
+                <input type="text" x-model="searchQuery" placeholder="Tìm theo họ tên, địa bàn phụ trách, số điện thoại, nơi cư trú..." class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <span class="text-xs font-medium text-slate-500 whitespace-nowrap">Sắp xếp:</span>
+                <select x-model="sortBy" class="px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm">
+                    <option value="name_asc">Họ tên (A - Z)</option>
+                    <option value="name_desc">Họ tên (Z - A)</option>
+                </select>
+                <button @click="confirmDeleteAll()" class="p-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl transition" title="Xóa hết danh sách">
+                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
             </div>
         </div>
 
-        <!-- BẢNG HIỂN THỊ DỮ LIỆU -->
-        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+        <!-- BẢNG HIỂN THỊ DỮ LIỆU CHÍNH -->
+        <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-gray-50 border-b border-gray-200 text-gray-500 text-xs font-semibold uppercase tracking-wider">
-                            <th class="py-3 px-4 text-center w-12">TT</th>
-                            <th class="py-3 px-4 w-16">Ảnh</th>
-                            <th class="py-3 px-4">Họ tên & Lý lịch</th>
-                            <th class="py-3 px-4">Cấp bậc & Chức vụ</th>
-                            <th class="py-3 px-4">Tổ công tác</th>
-                            <th class="py-3 px-4">Liên hệ & Tài khoản</th>
-                            <th class="py-3 px-4 text-center">Mã QR (STK)</th>
-                            <th class="py-3 px-4 text-center">Hộ / Khẩu (TT & Tạm trú)</th>
-                            <th class="py-3 px-4 text-center">Thao tác</th>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs font-bold uppercase tracking-wider">
+                            <th class="py-4 px-4 text-center w-14">TT</th>
+                            <th class="py-4 px-4 w-20">Ảnh</th>
+                            <th class="py-4 px-4">Họ tên</th>
+                            <th class="py-4 px-4">Địa bàn phụ trách</th>
+                            <th class="py-4 px-4">Số điện thoại</th>
+                            <th class="py-4 px-4 text-center w-40">Thao tác</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100 text-sm text-gray-700">
+                    <tbody class="divide-y divide-slate-100 text-sm text-slate-700">
                         <template x-for="(item, index) in filteredList" :key="item.id">
-                            <tr class="hover:bg-gray-50/80 transition">
-                                <td class="py-3 px-4 text-center font-medium text-gray-400" x-text="index + 1"></td>
-                                <td class="py-3 px-4">
-                                    <img :src="item.image || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'" class="w-10 h-10 object-cover rounded-xl border border-gray-200 shadow-sm">
+                            <tr class="hover:bg-blue-50/40 transition group">
+                                <td class="py-3.5 px-4 text-center font-medium text-slate-400" x-text="index + 1"></td>
+                                <td class="py-3.5 px-4">
+                                    <img :src="item.image || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(item['Họ tên'] || 'CB') + '&background=dbeafe&color=2563eb&bold=true'"
+                                         @click="viewItem(item)"
+                                         class="w-12 h-12 object-cover rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:scale-105 transition">
                                 </td>
-                                <td class="py-3 px-4">
-                                    <div class="font-semibold text-gray-900" x-text="item['Họ tên']"></div>
-                                    <div class="text-xs text-gray-500" x-text="'NS: ' + (item['Năm sinh'] || '---') + ' | ' + (item['Giới tính'] || '---') + ' | ' + (item['Dân tộc'] || '---')"></div>
-                                    <div class="text-xs text-gray-400 mt-0.5" x-text="'Quê quán: ' + (item['Quê quán'] || '---')"></div>
-                                    <div class="text-xs text-gray-400" x-text="'Cư trú: ' + (item['Nơi cư trú'] || '---')"></div>
+                                <td class="py-3.5 px-4">
+                                    <button @click="viewItem(item)" class="font-bold text-slate-900 hover:text-blue-600 text-left transition" x-text="item['Họ tên']"></button>
                                 </td>
-                                <td class="py-3 px-4">
-                                    <div class="font-medium text-blue-600" x-text="item['Cấp bậc']"></div>
-                                    <div class="text-xs text-gray-500" x-text="item['Chức vụ']"></div>
+                                <td class="py-3.5 px-4">
+                                    <div class="flex flex-wrap gap-1.5">
+                                        <template x-for="(db, dbIdx) in getDiaBanArray(item)" :key="dbIdx">
+                                            <span class="inline-flex items-center gap-1 bg-blue-50 text-blue-700 border border-blue-100 text-xs px-2.5 py-1 rounded-lg font-medium">
+                                                <i data-lucide="map-pin" class="w-3 h-3 text-blue-500 shrink-0"></i>
+                                                <span x-text="db"></span>
+                                            </span>
+                                        </template>
+                                        <span x-show="getDiaBanArray(item).length === 0" class="text-slate-400 text-xs italic">Chưa cập nhật</span>
+                                    </div>
                                 </td>
-                                <td class="py-3 px-4">
-                                    <div class="text-gray-800 font-medium" x-text="item['Tổ công tác']"></div>
-                                </td>
-                                <td class="py-3 px-4">
-                                    <div class="font-semibold text-gray-900" x-text="item['Số điện thoại'] || 'Chưa có SĐT'"></div>
-                                    <div class="text-xs text-purple-600 font-medium mt-0.5" x-text="item['Số tài khoản ngân hàng'] ? ('STK: ' + item['Số tài khoản ngân hàng']) : 'Chưa có STK'"></div>
-                                    <div class="flex items-center gap-2 mt-1" x-show="item['Số điện thoại']">
-                                        <a :href="'tel:' + item['Số điện thoại']" class="inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs px-2.5 py-1 rounded-lg font-medium transition">
-                                            <i data-lucide="phone" class="w-3.5 h-3.5"></i> Gọi
+                                <td class="py-3.5 px-4">
+                                    <div class="font-semibold text-slate-800" x-text="item['Số điện thoại'] || 'Chưa có'"></div>
+                                    <div class="flex items-center gap-1.5 mt-1" x-show="item['Số điện thoại']">
+                                        <a :href="'tel:' + item['Số điện thoại']" class="inline-flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-[11px] px-2 py-0.5 rounded-lg font-medium transition">
+                                            <i data-lucide="phone" class="w-3 h-3"></i> Gọi
                                         </a>
-                                        <a :href="'https://zalo.me/' + item['Số điện thoại']" target="_blank" class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs px-2.5 py-1 rounded-lg font-medium transition">
-                                            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Zalo
+                                        <a :href="'https://zalo.me/' + item['Số điện thoại']" target="_blank" class="inline-flex items-center gap-1 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] px-2 py-0.5 rounded-lg font-medium transition">
+                                            <i data-lucide="message-circle" class="w-3 h-3"></i> Zalo
                                         </a>
                                     </div>
                                 </td>
-                                <td class="py-3 px-4 text-center">
-                                    <div class="flex justify-center">
-                                        <div :id="'qrcode-table-' + item.id" class="p-1 bg-white border border-gray-200 rounded-lg shadow-sm inline-block" x-init="generateTableQRCode(item)"></div>
-                                    </div>
-                                </td>
-                                <td class="py-3 px-4 text-center">
-                                    <div class="space-y-1">
-                                        <span class="inline-block bg-blue-50 text-blue-700 text-xs px-2.5 py-0.5 rounded-lg font-medium" x-text="'Thường trú: ' + (item['Tổng số hộ thường trú'] || 0) + ' hộ / ' + (item['Tổng số khẩu thường trú'] || 0) + ' khẩu'"></span>
-                                        <br>
-                                        <span class="inline-block bg-amber-50 text-amber-700 text-xs px-2.5 py-0.5 rounded-lg font-medium" x-text="'Tạm trú: ' + (item['Tổng số hộ tạm trú'] || 0) + ' hộ / ' + (item['Tổng số khẩu tạm trú'] || 0) + ' khẩu'"></span>
-                                    </div>
-                                </td>
-                                <td class="py-3 px-4 text-center">
+                                <td class="py-3.5 px-4 text-center">
                                     <div class="flex items-center justify-center gap-1.5">
+                                        <button @click="viewItem(item)" class="p-2 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded-xl transition" title="Xem chi tiết">
+                                            <i data-lucide="eye" class="w-4 h-4"></i>
+                                        </button>
                                         <button @click="editItem(item)" class="p-2 bg-amber-50 text-amber-600 hover:bg-amber-100 rounded-xl transition" title="Chỉnh sửa">
                                             <i data-lucide="pencil" class="w-4 h-4"></i>
                                         </button>
@@ -251,7 +234,7 @@
                         </template>
                         <template x-if="filteredList.length === 0">
                             <tr>
-                                <td colspan="9" class="py-12 text-center text-gray-400">Không tìm thấy dữ liệu phù hợp.</td>
+                                <td colspan="6" class="py-12 text-center text-slate-400">Không tìm thấy dữ liệu phù hợp.</td>
                             </tr>
                         </template>
                     </tbody>
@@ -259,26 +242,124 @@
             </div>
         </div>
 
+        <!-- MODAL XEM CHI TIẾT -->
+        <div x-show="showDetailModal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" style="display: none;">
+            <div @click.outside="showDetailModal = false" class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden">
+                <div class="bg-gradient-to-r from-blue-600 to-blue-700 px-6 py-5 flex justify-between items-center text-white">
+                    <div class="flex items-center gap-4">
+                        <img :src="selectedItem.image || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(selectedItem['Họ tên'] || 'CB') + '&background=ffffff&color=2563eb&bold=true'"
+                             class="w-14 h-14 object-cover rounded-2xl border-2 border-white/50 shadow">
+                        <div>
+                            <h3 class="font-bold text-xl" x-text="selectedItem['Họ tên']"></h3>
+                            <p class="text-blue-100 text-xs mt-0.5" x-text="(selectedItem['Cấp bậc'] || '') + (selectedItem['Chức vụ'] ? ' • ' + selectedItem['Chức vụ'] : '')"></p>
+                        </div>
+                    </div>
+                    <button @click="showDetailModal = false" class="text-white/80 hover:text-white p-1"><i data-lucide="x" class="w-6 h-6"></i></button>
+                </div>
+
+                <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                    <!-- Thông tin cá nhân & công tác -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                            <p class="text-xs text-slate-400 font-medium">Ngày sinh</p>
+                            <p class="font-semibold text-slate-800 mt-0.5" x-text="selectedItem['Năm sinh'] || 'Chưa cập nhật'"></p>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                            <p class="text-xs text-slate-400 font-medium">Số điện thoại</p>
+                            <p class="font-semibold text-slate-800 mt-0.5" x-text="selectedItem['Số điện thoại'] || 'Chưa cập nhật'"></p>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 sm:col-span-2">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <p class="text-xs text-slate-400 font-medium">Địa bàn phụ trách (<span x-text="getDiaBanArray(selectedItem).length"></span>)</p>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <template x-for="(db, idx) in getDiaBanArray(selectedItem)" :key="idx">
+                                    <span class="inline-flex items-center gap-1.5 bg-blue-100/70 text-blue-800 px-3 py-1 rounded-xl text-xs font-semibold">
+                                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-600"></i>
+                                        <span x-text="db"></span>
+                                    </span>
+                                </template>
+                                <span x-show="getDiaBanArray(selectedItem).length === 0" class="text-slate-500 text-xs italic">Chưa cập nhật</span>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 sm:col-span-2">
+                            <p class="text-xs text-slate-400 font-medium">Quê quán</p>
+                            <p class="font-semibold text-slate-800 mt-0.5" x-text="selectedItem['Quê quán'] || 'Chưa cập nhật'"></p>
+                        </div>
+                        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100 sm:col-span-2">
+                            <p class="text-xs text-slate-400 font-medium">Nơi cư trú</p>
+                            <p class="font-semibold text-slate-800 mt-0.5" x-text="selectedItem['Nơi cư trú'] || 'Chưa cập nhật'"></p>
+                        </div>
+                    </div>
+
+                    <!-- Số liệu hộ / khẩu -->
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">Số liệu quản lý cư trú</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                            <div class="bg-emerald-50 border border-emerald-100 p-3 rounded-2xl">
+                                <p class="text-[11px] text-emerald-700 font-medium">Tổng hộ thường trú</p>
+                                <p class="text-xl font-bold text-emerald-800 mt-1" x-text="selectedItem['Tổng số hộ thường trú'] || 0"></p>
+                            </div>
+                            <div class="bg-indigo-50 border border-indigo-100 p-3 rounded-2xl">
+                                <p class="text-[11px] text-indigo-700 font-medium">Tổng khẩu thường trú</p>
+                                <p class="text-xl font-bold text-indigo-800 mt-1" x-text="selectedItem['Tổng số khẩu thường trú'] || 0"></p>
+                            </div>
+                            <div class="bg-amber-50 border border-amber-100 p-3 rounded-2xl">
+                                <p class="text-[11px] text-amber-700 font-medium">Tổng hộ tạm trú</p>
+                                <p class="text-xl font-bold text-amber-800 mt-1" x-text="selectedItem['Tổng số hộ tạm trú'] || 0"></p>
+                            </div>
+                            <div class="bg-orange-50 border border-orange-100 p-3 rounded-2xl">
+                                <p class="text-[11px] text-orange-700 font-medium">Tổng khẩu tạm trú</p>
+                                <p class="text-xl font-bold text-orange-800 mt-1" x-text="selectedItem['Tổng số khẩu tạm trú'] || 0"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Thông tin ngân hàng -->
+                    <div>
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">Thông tin tài khoản ngân hàng</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                            <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                                <p class="text-xs text-slate-400 font-medium">Số tài khoản ngân hàng</p>
+                                <p class="font-bold text-slate-800 mt-0.5 tracking-wide" x-text="selectedItem['Số tài khoản ngân hàng'] || 'Chưa cập nhật'"></p>
+                            </div>
+                            <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-100">
+                                <p class="text-xs text-slate-400 font-medium">Tên ngân hàng</p>
+                                <p class="font-semibold text-slate-800 mt-0.5" x-text="selectedItem['Tên ngân hàng'] || 'Chưa cập nhật'"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-6 py-4 bg-slate-50 border-t flex justify-end gap-2">
+                    <button @click="showDetailModal = false; editItem(selectedItem)" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-sm font-medium flex items-center gap-1.5">
+                        <i data-lucide="pencil" class="w-4 h-4"></i> Chỉnh sửa
+                    </button>
+                    <button @click="showDetailModal = false" class="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-sm font-medium">Đóng</button>
+                </div>
+            </div>
+        </div>
+
         <!-- MODAL FORM NHẬP / SỬA -->
-        <div x-show="showModal" class="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" style="display: none;">
+        <div x-show="showModal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" style="display: none;">
             <div @click.outside="closeModal()" class="bg-white rounded-3xl shadow-2xl w-full max-w-4xl overflow-hidden">
                 <div class="bg-blue-600 px-6 py-4 flex justify-between items-center text-white">
                     <h3 class="font-bold text-lg" x-text="isEditing ? 'Cập nhật thông tin cán bộ' : 'Thêm mới cán bộ chiến sĩ'"></h3>
                     <button @click="closeModal()" class="text-white/80 hover:text-white"><i data-lucide="x" class="w-6 h-6"></i></button>
                 </div>
                 
-                <form @submit.prevent="saveItem()" class="p-6 space-y-6 max-h-[75vh] overflow-y-auto">
+                <form @submit.prevent="saveItem()" class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
                     <!-- Ảnh & Camera -->
-                    <div class="flex flex-col sm:flex-row items-center gap-4 bg-gray-50 p-4 rounded-2xl border border-gray-200">
-                        <img :src="form.image || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150'" class="w-20 h-20 object-cover rounded-xl border shadow-sm">
+                    <div class="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                        <img :src="form.image || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(form['Họ tên'] || 'CB') + '&background=dbeafe&color=2563eb&bold=true'" class="w-20 h-20 object-cover rounded-2xl border shadow-sm">
                         <div class="flex-1 space-y-2 w-full">
-                            <label class="block text-xs font-semibold text-gray-600">Ảnh đại diện CBCS</label>
+                            <label class="block text-xs font-semibold text-slate-600">Ảnh đại diện CBCS</label>
                             <div class="flex flex-wrap gap-2">
-                                <label class="bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer flex items-center gap-1 shadow-sm">
+                                <label class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl text-xs font-medium cursor-pointer flex items-center gap-1.5 shadow-sm">
                                     <i data-lucide="upload" class="w-3.5 h-3.5"></i> Tải ảnh lên
                                     <input type="file" accept="image/*" class="hidden" @change="handleFileUpload($event)">
                                 </label>
-                                <button type="button" @click="startCamera()" class="bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1 shadow-sm">
+                                <button type="button" @click="startCamera()" class="bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100 px-3 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1.5 shadow-sm">
                                     <i data-lucide="camera" class="w-3.5 h-3.5"></i> Mở Camera
                                 </button>
                             </div>
@@ -298,82 +379,123 @@
                     <!-- Form Input Các Trường -->
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Họ tên *</label>
-                            <input type="text" x-model="form['Họ tên']" required class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Họ tên *</label>
+                            <input type="text" x-model="form['Họ tên']" required class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Ngày sinh (dd/mm/yyyy) *</label>
-                            <input type="text" x-model="form['Năm sinh']" required placeholder="VD: 25/07/1979" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày sinh (dd/mm/yyyy) *</label>
+                            <input type="text" x-model="form['Năm sinh']" required placeholder="VD: 25/07/1979" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Giới tính</label>
-                            <select x-model="form['Giới tính']" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                                <option value="Nam">Nam</option>
-                                <option value="Nữ">Nữ</option>
-                            </select>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Số điện thoại</label>
+                            <input type="text" x-model="form['Số điện thoại']" placeholder="VD: 0905123456" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Dân tộc</label>
-                            <input type="text" x-model="form['Dân tộc']" placeholder="VD: Kinh" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Cấp bậc</label>
-                            <input type="text" x-model="form['Cấp bậc']" placeholder="VD: Đại úy" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Chức vụ</label>
-                            <input type="text" x-model="form['Chức vụ']" placeholder="VD: Cảnh sát khu vực" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Cấp bậc</label>
+                            <input type="text" x-model="form['Cấp bậc']" placeholder="VD: Thiếu tá" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Quê quán</label>
-                            <input type="text" x-model="form['Quê quán']" placeholder="VD: Xã..., Huyện..., Tỉnh..." class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Chức vụ</label>
+                            <input type="text" x-model="form['Chức vụ']" placeholder="VD: Cảnh sát khu vực" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                        </div>
+
+                        <!-- ĐỊA BÀN PHỤ TRÁCH (NHIỀU ĐỊA BÀN) -->
+                        <div class="sm:col-span-3 bg-blue-50/50 border border-blue-100 p-4 rounded-2xl space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold text-blue-800 uppercase tracking-wider flex items-center gap-1.5">
+                                    <i data-lucide="map-pin" class="w-4 h-4 text-blue-600"></i> Địa bàn phụ trách
+                                </label>
+                                <button type="button" @click="addDiaBan()" class="inline-flex items-center gap-1 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium px-3 py-1.5 rounded-xl shadow-sm transition">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm địa bàn
+                                </button>
+                            </div>
+                            <div class="space-y-2">
+                                <template x-for="(db, idx) in form.diaBanList" :key="idx">
+                                    <div class="flex items-center gap-2">
+                                        <span class="text-xs font-bold text-blue-600 w-6 text-center" x-text="idx + 1 + '.'"></span>
+                                        <input type="text" x-model="form.diaBanList[idx]" :placeholder="'Nhập địa bàn phụ trách thứ ' + (idx + 1) + ' (VD: Tổ dân phố 1, P. Thành Công)'"
+                                               class="flex-1 px-3 py-2 bg-white border border-blue-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                        <button type="button" @click="removeDiaBan(idx)" x-show="form.diaBanList.length > 1"
+                                                class="p-2 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl transition" title="Xóa địa bàn này">
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Quê quán</label>
+                            <input type="text" x-model="form['Quê quán']" placeholder="Nhập quê quán..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Nơi cư trú</label>
+                            <input type="text" x-model="form['Nơi cư trú']" placeholder="Nhập nơi cư trú hiện tại..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Số tài khoản ngân hàng</label>
+                            <input type="text" x-model="form['Số tài khoản ngân hàng']" placeholder="VD: 1234567890" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Nơi cư trú</label>
-                            <input type="text" x-model="form['Nơi cư trú']" placeholder="VD: Số nhà..., Phường..., TP..." class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Số điện thoại</label>
-                            <input type="text" x-model="form['Số điện thoại']" placeholder="VD: 0905123456" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                        </div>
-                        <div class="sm:col-span-2">
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Số tài khoản ngân hàng</label>
-                            <input type="text" x-model="form['Số tài khoản ngân hàng']" placeholder="VD: 1900xxxx - Ngân hàng..." class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Tổ công tác *</label>
-                            <input type="text" x-model="form['Tổ công tác']" required placeholder="VD: Thành Công, PCCC..." class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Tổng hộ thường trú</label>
-                            <input type="number" x-model.number="form['Tổng số hộ thường trú']" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Tổng khẩu thường trú</label>
-                            <input type="number" x-model.number="form['Tổng số khẩu thường trú']" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Tổng hộ tạm trú</label>
-                            <input type="number" x-model.number="form['Tổng số hộ tạm trú']" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-1">Tổng khẩu tạm trú</label>
-                            <input type="number" x-model.number="form['Tổng số khẩu tạm trú']" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Tên ngân hàng</label>
+                            <input type="text" x-model="form['Tên ngân hàng']" placeholder="VD: Vietcombank / BIDV / Agribank..." class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
                         </div>
                     </div>
 
-                    <!-- Xem trước QR trong Modal -->
-                    <div class="bg-gray-50 p-4 rounded-2xl border border-gray-200 flex flex-col sm:flex-row items-center gap-4">
-                        <div id="modalQRCode" class="bg-white p-2 rounded-xl border shadow-sm"></div>
-                        <div class="text-xs text-gray-500 text-center sm:text-left">
-                            <p class="font-semibold text-gray-700">Mã QR thông tin tài khoản / cá nhân tự động tạo</p>
-                            <p class="mt-1">Mã QR này được sinh ra tự động từ Số tài khoản ngân hàng và thông tin cá nhân để người dùng quét trực tiếp.</p>
+                    <div class="border-t pt-4">
+                        <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">Số liệu cư trú</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tổng hộ thường trú</label>
+                                <input type="number" x-model.number="form['Tổng số hộ thường trú']" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tổng khẩu thường trú</label>
+                                <input type="number" x-model.number="form['Tổng số khẩu thường trú']" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tổng hộ tạm trú</label>
+                                <input type="number" x-model.number="form['Tổng số hộ tạm trú']" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tổng khẩu tạm trú</label>
+                                <input type="number" x-model.number="form['Tổng số khẩu tạm trú']" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                            </div>
                         </div>
                     </div>
 
                     <div class="flex justify-end gap-2 pt-4 border-t">
-                        <button type="button" @click="closeModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-sm font-medium">Hủy</button>
+                        <button type="button" @click="closeModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium">Hủy</button>
                         <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium shadow">Lưu thông tin</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- MODAL ĐỔI MẬT KHẨU -->
+        <div x-show="showChangePassModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" style="display: none;">
+            <div @click.outside="showChangePassModal = false" class="bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden">
+                <div class="bg-slate-800 px-6 py-4 flex justify-between items-center text-white">
+                    <h3 class="font-bold text-base flex items-center gap-2"><i data-lucide="key-round" class="w-5 h-5"></i> Thay đổi mật khẩu</h3>
+                    <button @click="showChangePassModal = false" class="text-white/70 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+                </div>
+                <form @submit.prevent="changePassword()" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu hiện tại</label>
+                        <input type="password" x-model="passForm.oldPass" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu mới</label>
+                        <input type="password" x-model="passForm.newPass" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Xác nhận mật khẩu mới</label>
+                        <input type="password" x-model="passForm.confirmPass" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <p x-show="passForm.error" class="text-red-500 text-xs font-medium" x-text="passForm.error"></p>
+                    <div class="flex justify-end gap-2 pt-2">
+                        <button type="button" @click="showChangePassModal = false" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium">Hủy</button>
+                        <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium">Cập nhật mật khẩu</button>
                     </div>
                 </form>
             </div>
@@ -384,18 +506,47 @@
     <script>
         document.addEventListener('alpine:init', () => {
             Alpine.data('cskvApp', () => ({
+                // Thứ, Ngày, Giờ
+                currentWeekday: '',
+                currentDate: '',
+                currentTime: '',
+
+                // Mật khẩu & Đăng nhập
+                isAuthenticated: false,
+                loginPassword: '',
+                loginError: '',
+                showPass: false,
+                showChangePassModal: false,
+                passForm: { oldPass: '', newPass: '', confirmPass: '', error: '' },
+
+                // Dữ liệu ứng dụng
                 cskvList: [],
                 birthdayAlerts: [],
                 searchQuery: '',
                 sortBy: 'name_asc',
                 showModal: false,
+                showDetailModal: false,
+                selectedItem: {},
                 isEditing: false,
                 isCameraOpen: false,
                 mediaStream: null,
-                form: {},
+                form: { diaBanList: [''] },
 
                 init() {
-                    const savedData = localStorage.getItem('cskv_ds_cbcs_v7');
+                    this.updateClock();
+                    setInterval(() => {
+                        this.updateClock();
+                    }, 1000);
+
+                    if (!localStorage.getItem('cskv_app_password')) {
+                        localStorage.setItem('cskv_app_password', 'Dancu@123');
+                    }
+
+                    if (sessionStorage.getItem('cskv_logged_in') === 'true') {
+                        this.isAuthenticated = true;
+                    }
+
+                    const savedData = localStorage.getItem('cskv_ds_cbcs_v8') || localStorage.getItem('cskv_ds_cbcs_v7') || localStorage.getItem('cskv_ds_cbcs_v6');
                     if (savedData) {
                         this.cskvList = JSON.parse(savedData);
                     } else {
@@ -403,17 +554,15 @@
                             {
                                 id: 1,
                                 image: '',
-                                'TT': 1,
                                 'Họ tên': 'Nguyễn Văn A',
                                 'Năm sinh': '25/07/1979',
-                                'Giới tính': 'Nam',
-                                'Dân tộc': 'Kinh',
-                                'Quê quán': 'Điện Phước, Điện Bàn, Quảng Nam',
-                                'Nơi cư trú': 'Thành Công, Tân Lợi, TP. Huế',
                                 'Cấp bậc': 'Thiếu tá',
                                 'Chức vụ': 'Cảnh sát khu vực',
-                                'Tổ công tác': 'Thành Công',
-                                'Số tài khoản ngân hàng': '19031234567890 - Techcombank',
+                                'Địa bàn phụ trách': 'CSKV Thành Công; CSKV Tân Lợi',
+                                'Quê quán': 'TP. Buôn Ma Thuột, Đắk Lắk',
+                                'Nơi cư trú': 'Phường Thành Công, TP. Buôn Ma Thuột, Đắk Lắk',
+                                'Số tài khoản ngân hàng': '1903456789012',
+                                'Tên ngân hàng': 'Vietcombank',
                                 'Tổng số hộ thường trú': 120,
                                 'Tổng số khẩu thường trú': 450,
                                 'Tổng số hộ tạm trú': 15,
@@ -432,92 +581,90 @@
                     this.$watch('cskvList', () => {
                         this.saveToStorage();
                         this.checkBirthdayAt6AM();
-                        this.$nextTick(() => {
-                            lucide.createIcons();
-                            this.renderAllTableQRCodes();
-                        });
+                        this.$nextTick(() => lucide.createIcons());
                     });
-
-                    this.$watch('form', () => {
-                        if (this.showModal) {
-                            this.renderModalQRCode();
-                        }
-                    }, { deep: true });
-
-                    this.$nextTick(() => {
-                        lucide.createIcons();
-                        this.renderAllTableQRCodes();
+                    this.$watch('isAuthenticated', () => {
+                        this.$nextTick(() => lucide.createIcons());
                     });
+                    this.$nextTick(() => lucide.createIcons());
+                },
+
+                updateClock() {
+                    const now = new Date();
+                    const weekdays = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+                    this.currentWeekday = weekdays[now.getDay()];
+                    const dd = String(now.getDate()).padStart(2, '0');
+                    const mm = String(now.getMonth() + 1).padStart(2, '0');
+                    const yyyy = now.getFullYear();
+                    this.currentDate = `${dd}/${mm}/${yyyy}`;
+                    const hh = String(now.getHours()).padStart(2, '0');
+                    const min = String(now.getMinutes()).padStart(2, '0');
+                    const ss = String(now.getSeconds()).padStart(2, '0');
+                    this.currentTime = `${hh}:${min}:${ss}`;
+                },
+
+                getDiaBanArray(item) {
+                    const val = item && item['Địa bàn phụ trách'];
+                    if (!val) return [];
+                    if (Array.isArray(val)) return val.map(s => String(s).trim()).filter(Boolean);
+                    return String(val).split(/[;,\n]+/).map(s => s.trim()).filter(Boolean);
+                },
+
+                addDiaBan() {
+                    if (!this.form.diaBanList) this.form.diaBanList = [];
+                    this.form.diaBanList.push('');
+                    this.$nextTick(() => lucide.createIcons());
+                },
+
+                removeDiaBan(index) {
+                    if (this.form.diaBanList.length > 1) {
+                        this.form.diaBanList.splice(index, 1);
+                    } else {
+                        this.form.diaBanList[0] = '';
+                    }
+                },
+
+                login() {
+                    const currentPass = localStorage.getItem('cskv_app_password') || 'Dancu@123';
+                    if (this.loginPassword === currentPass) {
+                        this.isAuthenticated = true;
+                        sessionStorage.setItem('cskv_logged_in', 'true');
+                        this.loginPassword = '';
+                        this.loginError = '';
+                    } else {
+                        this.loginError = 'Mật khẩu không chính xác. Vui lòng thử lại!';
+                    }
+                },
+                logout() {
+                    this.isAuthenticated = false;
+                    sessionStorage.removeItem('cskv_logged_in');
+                },
+                openChangePassModal() {
+                    this.passForm = { oldPass: '', newPass: '', confirmPass: '', error: '' };
+                    this.showChangePassModal = true;
+                    this.$nextTick(() => lucide.createIcons());
+                },
+                changePassword() {
+                    const currentPass = localStorage.getItem('cskv_app_password') || 'Dancu@123';
+                    if (this.passForm.oldPass !== currentPass) {
+                        this.passForm.error = 'Mật khẩu hiện tại không đúng!';
+                        return;
+                    }
+                    if (this.passForm.newPass.length < 4) {
+                        this.passForm.error = 'Mật khẩu mới phải có ít nhất 4 ký tự!';
+                        return;
+                    }
+                    if (this.passForm.newPass !== this.passForm.confirmPass) {
+                        this.passForm.error = 'Xác nhận mật khẩu mới không khớp!';
+                        return;
+                    }
+                    localStorage.setItem('cskv_app_password', this.passForm.newPass);
+                    this.showChangePassModal = false;
+                    alert('Đổi mật khẩu thành công!');
                 },
 
                 saveToStorage() {
-                    localStorage.setItem('cskv_ds_cbcs_v7', JSON.stringify(this.cskvList));
-                },
-
-                generateTableQRCode(item) {
-                    this.$nextTick(() => {
-                        const containerId = 'qrcode-table-' + item.id;
-                        const container = document.getElementById(containerId);
-                        if (container) {
-                            container.innerHTML = '';
-                            const qrText = `Họ tên: ${item['Họ tên'] || ''}\nSĐT: ${item['Số điện thoại'] || ''}\nSTK: ${item['Số tài khoản ngân hàng'] || 'Chưa có'}\nTổ CT: ${item['Tổ công tác'] || ''}`;
-                            new QRCode(container, {
-                                text: qrText,
-                                width: 64,
-                                height: 64,
-                                colorDark: "#000000",
-                                colorLight: "#ffffff",
-                                correctLevel: QRCode.CorrectLevel.L
-                            });
-                        }
-                    });
-                },
-
-                renderAllTableQRCodes() {
-                    this.cskvList.forEach(item => {
-                        this.generateTableQRCode(item);
-                    });
-                },
-
-                renderModalQRCode() {
-                    setTimeout(() => {
-                        const container = document.getElementById('modalQRCode');
-                        if (container) {
-                            container.innerHTML = '';
-                            const qrText = `Họ tên: ${this.form['Họ tên'] || ''}\nSĐT: ${this.form['Số điện thoại'] || ''}\nSTK: ${this.form['Số tài khoản ngân hàng'] || 'Chưa có'}\nTổ CT: ${this.form['Tổ công tác'] || ''}`;
-                            new QRCode(container, {
-                                text: qrText,
-                                width: 96,
-                                height: 96,
-                                colorDark: "#000000",
-                                colorLight: "#ffffff",
-                                correctLevel: QRCode.CorrectLevel.L
-                            });
-                        }
-                    }, 100);
-                },
-
-                get teamStats() {
-                    const statsMap = {};
-                    this.cskvList.forEach(item => {
-                        const team = item['Tổ công tác'] ? String(item['Tổ công tác']).trim() : 'Chưa phân công';
-                        if (!statsMap[team]) {
-                            statsMap[team] = {
-                                name: team,
-                                cbcsCount: 0,
-                                hoTT: 0,
-                                khauTT: 0,
-                                hoTP: 0,
-                                khauTP: 0
-                            };
-                        }
-                        statsMap[team].cbcsCount += 1;
-                        statsMap[team].hoTT += Number(item['Tổng số hộ thường trú'] || 0);
-                        statsMap[team].khauTT += Number(item['Tổng số khẩu thường trú'] || 0);
-                        statsMap[team].hoTP += Number(item['Tổng số hộ tạm trú'] || 0);
-                        statsMap[team].khauTP += Number(item['Tổng số khẩu tạm trú'] || 0);
-                    });
-                    return Object.values(statsMap);
+                    localStorage.setItem('cskv_ds_cbcs_v8', JSON.stringify(this.cskvList));
                 },
 
                 checkBirthdayAt6AM() {
@@ -526,13 +673,12 @@
 
                     if (hours >= 6) {
                         const todayStr = String(now.getDate()).padStart(2, '0') + '/' + String(now.getMonth() + 1).padStart(2, '0');
-                        
                         this.birthdayAlerts = this.cskvList.filter(item => {
                             const dob = item['Năm sinh'];
                             if (!dob) return false;
                             const parts = dob.split(/[\/\-]/);
                             if (parts.length >= 2) {
-                                const dayMonth = parts[0] + '/' + parts[1];
+                                const dayMonth = parts[0].padStart(2, '0') + '/' + parts[1].padStart(2, '0');
                                 return dayMonth === todayStr;
                             }
                             return false;
@@ -561,25 +707,26 @@
                         const q = this.searchQuery.toLowerCase();
                         result = result.filter(item => 
                             (item['Họ tên'] && item['Họ tên'].toLowerCase().includes(q)) ||
-                            (item['Tổ công tác'] && item['Tổ công tác'].toLowerCase().includes(q)) ||
-                            (item['Quê quán'] && item['Quê quán'].toLowerCase().includes(q)) ||
-                            (item['Nơi cư trú'] && item['Nơi cư trú'].toLowerCase().includes(q)) ||
-                            (item['Chức vụ'] && item['Chức vụ'].toLowerCase().includes(q)) ||
+                            (item['Địa bàn phụ trách'] && String(item['Địa bàn phụ trách']).toLowerCase().includes(q)) ||
                             (item['Số điện thoại'] && String(item['Số điện thoại']).toLowerCase().includes(q)) ||
-                            (item['Số tài khoản ngân hàng'] && String(item['Số tài khoản ngân hàng']).toLowerCase().includes(q))
+                            (item['Quê quán'] && item['Quê quán'].toLowerCase().includes(q)) ||
+                            (item['Nơi cư trú'] && item['Nơi cư trú'].toLowerCase().includes(q))
                         );
                     }
                     result.sort((a, b) => {
                         const nameA = a['Họ tên'] || '';
                         const nameB = b['Họ tên'] || '';
-                        const dobA = String(a['Năm sinh'] || '');
-                        const dobB = String(b['Năm sinh'] || '');
                         if (this.sortBy === 'name_asc') return nameA.localeCompare(nameB);
                         if (this.sortBy === 'name_desc') return nameB.localeCompare(nameA);
-                        if (this.sortBy === 'dob_asc') return dobA.localeCompare(dobB);
                         return 0;
                     });
                     return result;
+                },
+
+                viewItem(item) {
+                    this.selectedItem = { ...item };
+                    this.showDetailModal = true;
+                    this.$nextTick(() => lucide.createIcons());
                 },
 
                 openModal() {
@@ -589,14 +736,14 @@
                         image: '',
                         'Họ tên': '',
                         'Năm sinh': '',
-                        'Giới tính': 'Nam',
-                        'Dân tộc': 'Kinh',
-                        'Quê quán': '',
-                        'Nơi cư trú': '',
                         'Cấp bậc': '',
                         'Chức vụ': 'Cảnh sát khu vực',
-                        'Tổ công tác': '',
+                        'Địa bàn phụ trách': '',
+                        diaBanList: [''],
+                        'Quê quán': '',
+                        'Nơi cư trú': '',
                         'Số tài khoản ngân hàng': '',
+                        'Tên ngân hàng': '',
                         'Tổng số hộ thường trú': 0,
                         'Tổng số khẩu thường trú': 0,
                         'Tổng số hộ tạm trú': 0,
@@ -604,14 +751,18 @@
                         'Số điện thoại': ''
                     };
                     this.showModal = true;
-                    this.renderModalQRCode();
+                    this.$nextTick(() => lucide.createIcons());
                 },
 
                 editItem(item) {
                     this.isEditing = true;
-                    this.form = { ...item };
+                    const arr = this.getDiaBanArray(item);
+                    this.form = {
+                        ...item,
+                        diaBanList: arr.length > 0 ? arr : ['']
+                    };
                     this.showModal = true;
-                    this.renderModalQRCode();
+                    this.$nextTick(() => lucide.createIcons());
                 },
 
                 closeModal() {
@@ -620,11 +771,15 @@
                 },
 
                 saveItem() {
+                    const cleanedDiaBan = (this.form.diaBanList || []).map(s => s.trim()).filter(Boolean).join('; ');
+                    const payload = { ...this.form, 'Địa bàn phụ trách': cleanedDiaBan };
+                    delete payload.diaBanList;
+
                     if (this.isEditing) {
-                        const index = this.cskvList.findIndex(i => i.id === this.form.id);
-                        if (index !== -1) this.cskvList[index] = { ...this.form };
+                        const index = this.cskvList.findIndex(i => i.id === payload.id);
+                        if (index !== -1) this.cskvList[index] = payload;
                     } else {
-                        this.cskvList.push({ ...this.form });
+                        this.cskvList.push(payload);
                     }
                     this.closeModal();
                 },
@@ -689,7 +844,9 @@
                     const dataToExport = this.cskvList.map((item, index) => {
                         let obj = { 'TT': index + 1 };
                         for (let key in item) {
-                            if (key !== 'id' && key !== 'image') obj[key] = item[key];
+                            if (key !== 'id' && key !== 'image' && key !== 'diaBanList') {
+                                obj[key] = item[key];
+                            }
                         }
                         return obj;
                     });
@@ -706,44 +863,17 @@
                     reader.onload = (e) => {
                         try {
                             const data = new Uint8Array(e.target.result);
-                            const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+                            const workbook = XLSX.read(data, { type: 'array' });
                             const worksheet = workbook.Sheets[workbook.SheetNames[0]];
                             const json = XLSX.utils.sheet_to_json(worksheet);
-                            
-                            const imported = json.map((row, index) => {
-                                let rawDob = row['Năm sinh'] || row['Ngày sinh'] || '';
-                                let formattedDob = '';
-
-                                if (rawDob instanceof Date) {
-                                    const d = String(rawDob.getDate()).padStart(2, '0');
-                                    const m = String(rawDob.getMonth() + 1).padStart(2, '0');
-                                    const y = rawDob.getFullYear();
-                                    formattedDob = `${d}/${m}/${y}`;
-                                } else if (!isNaN(rawDob) && typeof rawDob === 'number') {
-                                    const utc_days = Math.floor(rawDob - 25569);
-                                    const utc_value = utc_days * 86400;
-                                    const dateInfo = new Date(utc_value * 1000);
-                                    const d = String(dateInfo.getDate()).padStart(2, '0');
-                                    const m = String(dateInfo.getMonth() + 1).padStart(2, '0');
-                                    const y = dateInfo.getFullYear();
-                                    formattedDob = `${d}/${m}/${y}`;
-                                } else {
-                                    formattedDob = String(rawDob);
-                                }
-
-                                const newItem = {
-                                    id: Date.now() + index,
-                                    image: '',
-                                    ...row
-                                };
-                                newItem['Năm sinh'] = formattedDob;
-                                return newItem;
-                            });
-
+                            const imported = json.map((row, index) => ({
+                                id: Date.now() + index,
+                                image: '',
+                                ...row
+                            }));
                             this.cskvList.push(...imported);
                             alert(`Đã nhập thành công ${imported.length} bản ghi!`);
                         } catch (err) {
-                            console.error(err);
                             alert('Lỗi đọc định dạng file Excel!');
                         }
                         event.target.value = '';
